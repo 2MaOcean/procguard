@@ -1,0 +1,48 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Locate SDK
+        id: sdk
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/34.* 2>/dev/null | sort -V | tail -1)
+          [ -d "$BT" ] || BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          AJ=$(ls "$ANDROID_HOME"/platforms/android-3*/android.jar | sort -V | tail -1)
+          echo "bt=$BT" >> "$GITHUB_OUTPUT"
+          echo "ajar=$AJ" >> "$GITHUB_OUTPUT"
+          echo "build-tools: $BT"
+          echo "android.jar: $AJ"
+
+      - name: Build APK
+        run: bash build.sh "${{ steps.sdk.outputs.ajar }}" "${{ steps.sdk.outputs.bt }}" out
+
+      - name: Publish to release ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ci -y --cleanup-tag >/dev/null 2>&1 || true
+          gh release create ci out/procguard.apk --prerelease \
+            --title "ProcGuard 自动构建" \
+            --notes "自动构建 commit ${GITHUB_SHA:0:7} $(date -u '+%F %T UTC')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: procguard-apk
+          path: out/procguard.apk

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="16dp">
+
+            <LinearLayout style="@style/KeepRow">
+                <LinearLayout style="@style/KeepRowText">
+                    <TextView style="@style/KeepTitle" android:text="前台保活服务" />
+                    <TextView style="@style/KeepSub" android:text="常驻通知，App 自身被系统杀死后系统会尝试重启服务" />
+                </LinearLayout>
+                <Switch
+                    android:id="@+id/sw_service"
+                    style="@style/KeepSwitch" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/KeepRow">
+                <LinearLayout style="@style/KeepRowText">
+                    <TextView style="@style/KeepTitle" android:text="Shizuku 守护拉起" />
+                    <TextView style="@style/KeepSub" android:text="借 shell 权限常驻脚本，15 秒内自动拉起被杀的本应用（需 Shizuku 授权）" />
+                </LinearLayout>
+                <Switch
+                    android:id="@+id/sw_guard"
+                    style="@style/KeepSwitch" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/KeepRow">
+                <LinearLayout style="@style/KeepRowText">
+                    <TextView style="@style/KeepTitle" android:text="开机自启" />
+                    <TextView style="@style/KeepSub" android:text="开机完成后自动启动前台保活服务" />
+                </LinearLayout>
+                <Switch
+                    android:id="@+id/sw_boot"
+                    style="@style/KeepSwitch" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/KeepRow">
+                <LinearLayout style="@style/KeepRowText">
+                    <TextView style="@style/KeepTitle" android:text="检查间隔" />
+                    <TextView style="@style/KeepSub" android:text="受保护应用存活检测周期" />
+                </LinearLayout>
+                <Button
+                    android:id="@+id/btn_interval"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="13sp"
+                    android:minWidth="88dp"
+                    android:text="30 秒" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="16dp"
+            android:layout_marginTop="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="受保护应用"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/txt" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="加入后自动：Doze 白名单 + 允许后台 + 活跃待机桶，死亡后自动拉起"
+                android:textSize="12sp"
+                android:textColor="@color/dim" />
+
+            <LinearLayout
+                android:id="@+id/keep_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp" />
+
+            <Button
+                android:id="@+id/btn_add"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="14sp"
+                android:text="添加应用" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
