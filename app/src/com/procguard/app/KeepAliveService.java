@@ -82,7 +82,7 @@ public final class KeepAliveService extends Service {
 
     /** 探测每个受保护包是否存活，死亡则拉起。 */
     private void checkAlive(List<String> pkgs) {
-        StringBuilder sb = new StringBuilder("dead=0\n");
+        StringBuilder sb = new StringBuilder();
         sb.append("for pkg in");
         for (String p : pkgs) sb.append(' ').append(p);
         sb.append(" ; do\n");
@@ -99,19 +99,22 @@ public final class KeepAliveService extends Service {
             String[] f = line.trim().split("\\|");
             if (f.length != 2) continue;
             if ("0".equals(f[1])) {
-                LogBus.log("保活: " + f[0] + " 不在运行，已自动拉起", LogBus.T_WARN);
-                ShizukuShell.exec("monkey -p " + f[0] + " -c android.intent.category.LAUNCHER 1");
+                ShizukuShell.Result rr = ShizukuShell.exec("monkey -p " + f[0] + " -c android.intent.category.LAUNCHER 1");
+                if (rr.code == 0) LogBus.log("保活: " + f[0] + " 不在运行，已自动拉起", LogBus.T_WARN);
+                else LogBus.log("保活: " + f[0] + " 拉起失败（可能已卸载），请检查保活列表", LogBus.T_BAD);
             }
         }
     }
 
-    /** 周期重放白名单 / 后台允许 / 活跃桶，防止系统重置。 */
+    /** 周期重放白名单 / 后台允许 / 活跃桶，防止系统重置（单次 exec 合并执行）。 */
     private void repairAlive(List<String> pkgs) {
+        StringBuilder sb = new StringBuilder();
         for (String p : pkgs) {
-            ShizukuShell.exec("dumpsys deviceidle whitelist +" + p);
-            ShizukuShell.exec("cmd appops set " + p + " RUN_ANY_IN_BACKGROUND allow");
-            ShizukuShell.exec("am set-standby-bucket " + p + " active");
+            sb.append("dumpsys deviceidle whitelist +").append(p).append("\n");
+            sb.append("cmd appops set ").append(p).append(" RUN_ANY_IN_BACKGROUND allow\n");
+            sb.append("am set-standby-bucket ").append(p).append(" active\n");
         }
+        ShizukuShell.exec(sb.toString());
         LogBus.log("保活修复已重放（" + pkgs.size() + " 个应用）", LogBus.T_INFO);
     }
 

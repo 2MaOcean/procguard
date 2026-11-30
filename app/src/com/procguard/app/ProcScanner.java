@@ -105,9 +105,10 @@ public final class ProcScanner {
                         }
                         break;
                     case "c":
-                        if (f.length >= 4) {
-                            Proc q = byId.get((int) parse(f[1], -1));
-                            if (q != null) q.cmdline = f[3];
+                        String[] cf = line.split("\\|", 4);
+                        if (cf.length >= 4) {
+                            Proc q = byId.get((int) parse(cf[1], -1));
+                            if (q != null) q.cmdline = cf[3];
                         }
                         break;
                     default:
