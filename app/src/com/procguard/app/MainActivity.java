@@ -355,7 +355,7 @@ public final class MainActivity extends Activity implements
                         Prefs.addKeepPkg(pkg);
                         ProcActions.keepAliveSetup(pkg);
                         renderKeep();
-                        KeepAliveService.start(this);
+                        Ui.ui(() -> KeepAliveService.start(this));
                     });
                     break;
                 case "打开应用": acts.add(() -> ProcActions.openApp(pkg)); break;
@@ -477,7 +477,7 @@ public final class MainActivity extends Activity implements
                             LogBus.log("加入保活: " + pkg + "（白名单+后台允许+活跃桶）", LogBus.T_WARN);
                             Ui.bg(() -> ProcActions.keepAliveSetup(pkg));
                             renderKeep();
-                            KeepAliveService.start(this);
+                            Ui.ui(() -> KeepAliveService.start(this));
                         })
                         .setNegativeButton("取消", null)
                         .show();
@@ -519,7 +519,8 @@ public final class MainActivity extends Activity implements
         int[] sel = {i == 0 ? 1 : 0, i == 1 ? 1 : 0, i == 2 ? 1 : 0};
         TextView[] tabs = {tabProc, tabKeep, tabLog};
         for (int j = 0; j < 3; j++) {
-            tabs[j].setBackgroundResource(sel[j] == 1 ? R.drawable.bg_pill_sel : android.R.color.transparent);
+            if (sel[j] == 1) tabs[j].setBackgroundResource(R.drawable.bg_pill_sel);
+            else tabs[j].setBackground(null);
             tabs[j].setTextColor(sel[j] == 1 ? Ui.ACCENT : Ui.DIM);
         }
     }
