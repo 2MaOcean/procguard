@@ -33,6 +33,9 @@ fetch "$LIBS/provider.aar" \
 fetch "$LIBS/shared.aar" \
   "$M2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.aar" \
   "https://repo1.maven.org/maven2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.aar" || true
+fetch "$LIBS/aidl.aar" \
+  "$M2/dev/rikka/shizuku/aidl/13.1.5/aidl-13.1.5.aar" \
+  "https://repo1.maven.org/maven2/dev/rikka/shizuku/aidl/13.1.5/aidl-13.1.5.aar"
 fetch "$LIBS/annotation.jar" \
   "$M2G/androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar" \
   "https://dl.google.com/android/maven2/androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar"
