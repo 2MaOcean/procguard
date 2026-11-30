@@ -9,24 +9,33 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILD="$ROOT/build"
 LIBS="$ROOT/libs"
 M2="${M2:-https://maven.aliyun.com/repository/public}"
+M2G="${M2G:-https://maven.aliyun.com/repository/google}"
 
-fetch() { # fetch <maven-relative-path> <dest-file>
-  local url="$M2/$1" dest="$2"
+fetch() { # fetch <dest-file> <url> [备选url...]
+  local dest="$1"; shift
   [ -s "$dest" ] && return 0
   mkdir -p "$(dirname "$dest")"
-  curl -fsSL --retry 2 -o "$dest" "$url" || {
-    url="https://repo1.maven.org/maven2/$1"
-    echo "  镜像失败, 回退 central: $1"
-    curl -fsSL --retry 2 -o "$dest" "$url"
-  }
+  local u
+  for u in "$@"; do
+    if curl -fsSL --retry 2 -o "$dest" "$u"; then echo "  ok: $u"; return 0; fi
+  done
+  echo "  下载失败: $dest"; return 1
 }
 
 echo "== 1/5 下载依赖 (Shizuku aar) =="
 mkdir -p "$LIBS"
-fetch dev/rikka/shizuku/api/13.1.5/api-13.1.5.aar        "$LIBS/api.aar"
-fetch dev/rikka/shizuku/provider/13.1.5/provider-13.1.5.aar "$LIBS/provider.aar"
-fetch dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.aar  "$LIBS/shared.aar" || true
-fetch androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar "$LIBS/annotation.jar"
+fetch "$LIBS/api.aar" \
+  "$M2/dev/rikka/shizuku/api/13.1.5/api-13.1.5.aar" \
+  "https://repo1.maven.org/maven2/dev/rikka/shizuku/api/13.1.5/api-13.1.5.aar"
+fetch "$LIBS/provider.aar" \
+  "$M2/dev/rikka/shizuku/provider/13.1.5/provider-13.1.5.aar" \
+  "https://repo1.maven.org/maven2/dev/rikka/shizuku/provider/13.1.5/provider-13.1.5.aar"
+fetch "$LIBS/shared.aar" \
+  "$M2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.aar" \
+  "https://repo1.maven.org/maven2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.aar" || true
+fetch "$LIBS/annotation.jar" \
+  "$M2G/androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar" \
+  "https://dl.google.com/android/maven2/androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar"
 CLSDIR="$LIBS/classes"
 rm -rf "$CLSDIR"; mkdir -p "$CLSDIR"
 for a in "$LIBS"/*.aar; do
