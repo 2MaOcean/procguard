@@ -42,15 +42,15 @@ public final class GuardInstaller {
         }
     }
 
-    /** 停止守护。 */
+    /** 停止守护（[p] 技巧避免 pkill 匹配到执行自身的 sh 命令行）。 */
     public static void stop() {
-        ShizukuShell.Result r = ShizukuShell.exec("pkill -f procguard-guard.sh");
+        ShizukuShell.Result r = ShizukuShell.exec("pkill -f '[p]rocguard-guard.sh'; true");
         if (r.code == 0) LogBus.log("Shell 守护已停止", LogBus.T_INFO);
         else LogBus.log("守护停止失败（可能本未运行）", LogBus.T_WARN);
     }
 
     public static boolean running() {
-        ShizukuShell.Result r = ShizukuShell.exec("pgrep -f procguard-guard.sh");
+        ShizukuShell.Result r = ShizukuShell.exec("pgrep -f '[p]rocguard-guard.sh'");
         return r.code == 0 && !r.out.trim().isEmpty();
     }
 
