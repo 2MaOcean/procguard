@@ -236,14 +236,17 @@ public final class MainActivity extends Activity implements
 
     private void updateStatusNow() {
         if (!ShizukuShell.binderAlive()) {
-            statusBar.setText("● Shizuku 未运行：请打开 Shizuku App 启动服务后回到本应用");
+            statusBar.setText("● Shizuku/shevery 未运行：请先启动服务后回到本应用");
             statusBar.setTextColor(Ui.WARN);
+        } else if (ShizukuShell.lastVerifiedOk() || failStreak == 0 && ShizukuShell.verified()) {
+            statusBar.setText("● 授权正常 · shell 权限就绪");
+            statusBar.setTextColor(Ui.GOOD);
         } else if (!ShizukuShell.permitted()) {
-            statusBar.setText("● 点击此处授权 Shizuku（授权后可查看并管理全部进程）");
+            statusBar.setText("● 点击此处请求授权；shevery 用户请直接在管理器中手动添加包名 com.procguard.app");
             statusBar.setTextColor(Ui.ACCENT);
         } else {
-            statusBar.setText("● Shizuku 已授权 · shell 权限就绪 · 点击可再次检测");
-            statusBar.setTextColor(Ui.GOOD);
+            statusBar.setText("● 授权待验证：点「刷新」；若失败请在 shevery 允许列表中确认 com.procguard.app");
+            statusBar.setTextColor(Ui.WARN);
         }
     }
 

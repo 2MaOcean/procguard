@@ -48,12 +48,22 @@ public final class ShizukuShell {
         return verifiedOk;
     }
 
+    /** 最近一次探活结果（读缓存，UI 线程安全）。 */
+    public static boolean lastVerifiedOk() { return verifiedOk; }
+
     public static Result exec(String cmd) {
         Result r = new Result();
         if (!binderAlive()) { r.code = -1; r.out = "Shizuku 未运行"; return r; }
         r = execRaw(cmd);
+        // shevery 等兼容层存在间歇性拒绝（配置重扫窗口），自动重试穿越
+        int attempt = 0;
+        while (r.code == -2 && r.out.contains("Permission Denial") && attempt < 2) {
+            attempt++;
+            try { Thread.sleep(400); } catch (InterruptedException e) { break; }
+            r = execRaw(cmd);
+        }
         if (r.code == -2 && (r.out.contains("Permission Denial") || r.out.contains("SecurityException"))) {
-            r.out = DENIED_HINT;
+            r.out = "被 Shizuku/shevery 拒绝（已重试 " + attempt + " 次）。" + DENIED_HINT;
         }
         return r;
     }
