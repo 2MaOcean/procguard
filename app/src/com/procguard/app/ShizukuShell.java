@@ -53,7 +53,70 @@ public final class ShizukuShell {
 
     private static final Object LOCK = new Object();
 
+    private static volatile long rootAt;
+    private static volatile boolean rootOk;
+
+    /** KernelSU root 可用性探测（10 秒缓存）。 */
+    public static boolean rootAvailable() {
+        if (System.currentTimeMillis() - rootAt < 10000) return rootOk;
+        try {
+            Process p = new ProcessBuilder("su", "-c", "id -u").start();
+            final StringBuilder sb = new StringBuilder();
+            Thread t1 = drainProcess(p.getInputStream(), sb);
+            Thread t2 = drainProcess(p.getErrorStream(), sb);
+            boolean ok = false;
+            try { ok = p.waitFor() == 0; } catch (Throwable ignored) {}
+            t1.join(3000); t2.join(3000);
+            rootOk = ok && sb.toString().trim().startsWith("0");
+        } catch (Throwable t) {
+            rootOk = false;
+        }
+        rootAt = System.currentTimeMillis();
+        return rootOk;
+    }
+
+    /** root 通道执行。 */
+    private static Result rootExec(String cmd) {
+        Result r = new Result();
+        try {
+            Process p = new ProcessBuilder("su", "-c", cmd).start();
+            final ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            Thread t1 = drain(p.getInputStream(), bos);
+            Thread t2 = drain(p.getErrorStream(), bos);
+            r.code = p.waitFor();
+            t1.join(5000); t2.join(5000);
+            r.out = bos.toString("UTF-8");
+            if (r.out.length() > 2_000_000) r.out = r.out.substring(0, 2_000_000) + "\n...[截断]";
+        } catch (Throwable t) {
+            r.code = -2;
+            r.out = "root 执行失败: " + t;
+        }
+        return r;
+    }
+
+    private static Thread drainProcess(final java.io.InputStream in, final StringBuilder sb) {
+        Thread t = new Thread(() -> {
+            try (java.io.InputStream in2 = in) {
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in2.read(buf)) > 0) sb.append(new String(buf, 0, n));
+            } catch (Throwable ignored) {}
+        });
+        t.start();
+        return t;
+    }
+
     public static Result exec(String cmd) {
+        if ("root".equals(Prefs.execMode())) {
+            Result r = rootExec(cmd);
+            int attempt = 0;
+            while (r.code == -2 && attempt < 1) {
+                attempt++;
+                try { Thread.sleep(600); } catch (InterruptedException e) { break; }
+                r = rootExec(cmd);
+            }
+            return r;
+        }
         Result r = new Result();
         if (!binderAlive()) { r.code = -1; r.out = "Shizuku 未运行"; return r; }
         r = execRaw(cmd);

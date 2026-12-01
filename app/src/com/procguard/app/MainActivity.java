@@ -196,9 +196,61 @@ public final class MainActivity extends Activity implements
 
     // ---------- Shizuku 授权 ----------
 
+    /** 状态条点击：选择命令通道（Shizuku/shevery 或 KernelSU root）。 */
     private void requestShizuku() {
+        List<String> ops = new ArrayList<>();
+        List<Runnable> acts = new ArrayList<>();
+        if ("root".equals(Prefs.execMode())) {
+            ops.add("重新检测 KernelSU root");
+            acts.add(() -> {
+                if (ShizukuShell.rootAvailable()) {
+                    LogBus.log("KernelSU root 可用", LogBus.T_OK);
+                } else {
+                    LogBus.log("root 不可用：请在 KernelSU 管理器中允许「进程管家」", LogBus.T_BAD);
+                }
+                updateStatus();
+            });
+            ops.add("切换回 Shizuku/shevery 通道");
+            acts.add(() -> {
+                Prefs.setExecMode("shizuku");
+                LogBus.log("已切换到 Shizuku/shevery 通道", LogBus.T_INFO);
+                updateStatus();
+                doScan();
+            });
+        } else {
+            ops.add("请求 Shizuku/shevery 授权");
+            acts.add(this::doRequestShizuku);
+            ops.add("切换到 KernelSU root 模式（推荐，最稳定）");
+            acts.add(() -> Ui.bg(() -> {
+                boolean ok = ShizukuShell.rootAvailable();
+                if (ok) {
+                    Prefs.setExecMode("root");
+                    LogBus.log("已切换到 KernelSU root 模式（renice 也可用）", LogBus.T_OK);
+                    Ui.ui(() -> {
+                        updateStatus();
+                        doScan();
+                    });
+                } else {
+                    LogBus.log("root 不可用：请在 KernelSU 管理器中允许「进程管家」后重试", LogBus.T_BAD);
+                    Ui.ui(() -> Toast.makeText(this, "未获取 root：请在 KernelSU 中授权本应用", Toast.LENGTH_LONG).show());
+                }
+            }));
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("选择命令通道")
+                .setItems(ops.toArray(new String[0]), (d, i) -> {
+                    d.dismiss();
+                    Runnable act = acts.get(i);
+                    if (ops.get(i).startsWith("请求")) act.run();
+                    else Ui.bg(act);
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void doRequestShizuku() {
         if (!ShizukuShell.binderAlive()) {
-            Toast.makeText(this, "请先打开 Shizuku App 启动服务（无线调试或 root），再回到本应用", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "请先启动 shevery 的服务（或 MT 管理器的 Shizuku 服务）", Toast.LENGTH_LONG).show();
             return;
         }
         if (ShizukuShell.permitted()) { updateStatus(); return; }
@@ -235,17 +287,27 @@ public final class MainActivity extends Activity implements
     }
 
     private void updateStatusNow() {
+        if ("root".equals(Prefs.execMode())) {
+            if (ShizukuShell.lastRootOk()) {
+                statusBar.setText("● KernelSU root 模式 · 全功能可用（含 renice）");
+                statusBar.setTextColor(Ui.GOOD);
+            } else {
+                statusBar.setText("● root 不可用：请在 KernelSU 管理器中允许「进程管家」，或点此切回 Shizuku 通道");
+                statusBar.setTextColor(Ui.BAD);
+            }
+            return;
+        }
         if (!ShizukuShell.binderAlive()) {
-            statusBar.setText("● Shizuku/shevery 未运行：请先启动服务后回到本应用");
+            statusBar.setText("● Shizuku/shevery 未运行：点此可选择切换 KernelSU root 通道");
             statusBar.setTextColor(Ui.WARN);
         } else if (ShizukuShell.lastVerifiedOk() || failStreak == 0 && ShizukuShell.verified()) {
             statusBar.setText("● 授权正常 · shell 权限就绪");
             statusBar.setTextColor(Ui.GOOD);
         } else if (!ShizukuShell.permitted()) {
-            statusBar.setText("● 点击此处请求授权；shevery 用户请直接在管理器中手动添加包名 com.procguard.app");
+            statusBar.setText("● 点击此处选择通道：Shizuku 授权 或 KernelSU root 模式");
             statusBar.setTextColor(Ui.ACCENT);
         } else {
-            statusBar.setText("● 授权待验证：点「刷新」；若失败请在 shevery 允许列表中确认 com.procguard.app");
+            statusBar.setText("● 授权待验证：点「刷新」；shevery 请确认允许列表里有 com.procguard.app");
             statusBar.setTextColor(Ui.WARN);
         }
     }

@@ -14,6 +14,10 @@
         android:theme="@style/AppTheme"
         android:allowBackup="false">
 
+        <meta-data
+            android:name="moe.shizuku.client.V3_SUPPORT"
+            android:value="true" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -36,16 +40,20 @@
             </intent-filter>
         </receiver>
 
+        <!-- shevery 等兼容层以普通 App 身份转发 binder，故 provider 不设 permission 限制 -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="com.procguard.app.shizuku"
             android:multiprocess="false"
             android:enabled="true"
-            android:exported="true"
-            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+            android:exported="true" />
     </application>
 
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="com.hamondev.shevery" />
+        <intent>
+            <action android:name="moe.shizuku.manager.intent.action.API_V23" />
+        </intent>
     </queries>
 </manifest>

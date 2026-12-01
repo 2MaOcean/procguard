@@ -45,6 +45,10 @@ public final class Prefs {
     public static String sortMode() { return s().getString("sort_mode", "cpu"); }
     public static void setSortMode(String v) { s().edit().putString("sort_mode", v).apply(); }
 
+    /** 命令通道："shizuku"（默认）或 "root"（KernelSU）。 */
+    public static String execMode() { return s().getString("exec_mode", "shizuku"); }
+    public static void setExecMode(String v) { s().edit().putString("exec_mode", v).apply(); }
+
     public static boolean onlyApps() { return s().getBoolean("only_apps", false); }
     public static void setOnlyApps(boolean v) { s().edit().putBoolean("only_apps", v).apply(); }
 
