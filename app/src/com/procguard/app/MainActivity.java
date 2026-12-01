@@ -16,6 +16,7 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.Switch;
@@ -167,6 +168,7 @@ public final class MainActivity extends Activity implements
     protected void onResume() {
         super.onResume();
         paused = false;
+        failStreak = 0;
         LogBus.addListener(logRefresh);
         renderLog();
         renderKeep();
@@ -260,8 +262,27 @@ public final class MainActivity extends Activity implements
         Ui.bg(this::doScanBg);
     }
 
+    private int failStreak;
+
     private void doScanBg() {
         ProcScanner.Snapshot s = ProcScanner.scan();
+        if (s.list.isEmpty()) {
+            // 扫描失败：连续失败 2 次提示、3 次停止轮询，避免刷屏
+            failStreak++;
+            final int n = failStreak;
+            Ui.ui(() -> {
+                statusBar.setText("● 命令被拒绝：请在 Shizuku/Sui 管理器中允许本应用（Sui：手动添加包名 com.procguard.app）");
+                statusBar.setTextColor(Ui.WARN);
+                if (n == 2) Toast.makeText(this, "请在 Shizuku/Sui 管理器中允许「进程管家」（Sui 需手动添加包名）", Toast.LENGTH_LONG).show();
+                if (n >= 3) {
+                    paused = true;
+                    handler.removeCallbacks(scanLoop);
+                    LogBus.log("连续扫描失败，已暂停轮询；在 Shizuku/Sui 中允许后点「刷新」恢复", LogBus.T_WARN);
+                }
+            });
+            return;
+        }
+        failStreak = 0;
         labelsCache = Apps.labels(this);
         Ui.ui(() -> {
             snap = s;
@@ -466,23 +487,49 @@ public final class MainActivity extends Activity implements
             List<Map.Entry<String, String>> items = new ArrayList<>(third.entrySet());
             Collections.sort(items, (a, b) -> a.getValue().compareToIgnoreCase(b.getValue()));
             Ui.ui(() -> {
-                if (items.isEmpty()) { Toast.makeText(this, "没有第三方应用", Toast.LENGTH_SHORT).show(); return; }
-                String[] labels = new String[items.size()];
-                for (int i = 0; i < items.size(); i++) labels[i] = items.get(i).getValue() + "\n" + items.get(i).getKey();
+                String[] labels = new String[items.size() + 1];
+                labels[0] = "✍ 手动输入包名";
+                for (int i = 0; i < items.size(); i++) labels[i + 1] = items.get(i).getValue() + "\n" + items.get(i).getKey();
                 new AlertDialog.Builder(this)
                         .setTitle("选择要保护的应用")
                         .setItems(labels, (d, i) -> {
-                            final String pkg = items.get(i).getKey();
-                            Prefs.addKeepPkg(pkg);
-                            LogBus.log("加入保活: " + pkg + "（白名单+后台允许+活跃桶）", LogBus.T_WARN);
-                            Ui.bg(() -> ProcActions.keepAliveSetup(pkg));
-                            renderKeep();
-                            Ui.ui(() -> KeepAliveService.start(this));
+                            if (i == 0) { showManualAdd(); return; }
+                            addKeepPkg(items.get(i - 1).getKey());
                         })
                         .setNegativeButton("取消", null)
                         .show();
             });
         });
+    }
+
+    private void addKeepPkg(String pkg) {
+        Prefs.addKeepPkg(pkg);
+        LogBus.log("加入保活: " + pkg + "（白名单+后台允许+活跃桶）", LogBus.T_WARN);
+        Ui.bg(() -> ProcActions.keepAliveSetup(pkg));
+        renderKeep();
+        Ui.ui(() -> KeepAliveService.start(this));
+    }
+
+    /** 手动输入包名（Sui 场景：管理器中无应用列表，需按包名允许）。 */
+    private void showManualAdd() {
+        final EditText et = new EditText(this);
+        et.setHint("com.example.app");
+        et.setSingleLine(true);
+        et.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), Ui.dp(this, 8));
+        new AlertDialog.Builder(this)
+                .setTitle("手动输入包名")
+                .setMessage("把该包名加入保活列表；同时请确保已在 Shizuku/Sui 管理器中允许对应应用")
+                .setView(et)
+                .setPositiveButton("添加", (d, w) -> {
+                    String pkg = et.getText().toString().trim();
+                    if (pkg.isEmpty() || !pkg.contains(".") || pkg.contains(" ")) {
+                        Toast.makeText(this, "包名无效（需如 com.example.app）", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    addKeepPkg(pkg);
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     // ---------- 日志页 ----------

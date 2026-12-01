@@ -20,6 +20,8 @@ public final class KeepAliveService extends Service {
 
     private volatile boolean running;
     private Thread worker;
+    private int probeFails;
+    private int restartFails;
 
     @Override
     public void onCreate() {
@@ -94,14 +96,26 @@ public final class KeepAliveService extends Service {
         sb.append("  echo \"$pkg|$f\"\n");
         sb.append("done\n");
         ShizukuShell.Result r = ShizukuShell.exec(sb.toString());
-        if (r.code != 0) { LogBus.log("保活探测失败: " + r.out, LogBus.T_BAD); return; }
+        if (r.code != 0) {
+            probeFails++;
+            if (probeFails == 1 || probeFails % 20 == 0)
+                LogBus.log("保活探测失败(" + probeFails + "次): " + r.out, LogBus.T_BAD);
+            return;
+        }
+        probeFails = 0;
         for (String line : r.out.split("\n")) {
             String[] f = line.trim().split("\\|");
             if (f.length != 2) continue;
             if ("0".equals(f[1])) {
                 ShizukuShell.Result rr = ShizukuShell.exec("monkey -p " + f[0] + " -c android.intent.category.LAUNCHER 1");
-                if (rr.code == 0) LogBus.log("保活: " + f[0] + " 不在运行，已自动拉起", LogBus.T_WARN);
-                else LogBus.log("保活: " + f[0] + " 拉起失败（可能已卸载），请检查保活列表", LogBus.T_BAD);
+                if (rr.code == 0) {
+                    LogBus.log("保活: " + f[0] + " 不在运行，已自动拉起", LogBus.T_WARN);
+                    restartFails = 0;
+                } else {
+                    restartFails++;
+                    if (restartFails <= 2 || restartFails % 20 == 0)
+                        LogBus.log("保活: " + f[0] + " 拉起失败(" + restartFails + "次)（可能已卸载），请检查保活列表", LogBus.T_BAD);
+                }
             }
         }
     }

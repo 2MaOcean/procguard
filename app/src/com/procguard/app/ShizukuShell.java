@@ -15,6 +15,9 @@ import rikka.shizuku.ShizukuBinderWrapper;
 /** Shizuku 特权命令执行封装（官方 aidl IShizukuService 通道）。exec 只能在后台线程调用。 */
 public final class ShizukuShell {
 
+    private static final String DENIED_HINT =
+            "未获得授权：在 Shizuku/Sui 管理器中允许本应用（Sui：手动把 com.procguard.app 加入允许列表）";
+
     /** 执行结果：code 0 成功；-1 未就绪；-2 异常；其他为 sh 退出码。 */
     public static class Result {
         public int code;
@@ -25,6 +28,7 @@ public final class ShizukuShell {
         try { return Shizuku.pingBinder(); } catch (Throwable t) { return false; }
     }
 
+    /** 注意：部分 Shizuku 版本下 checkSelfPermission 有缓存误报，关键路径用 verified()。 */
     public static boolean permitted() {
         try { return Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED; }
         catch (Throwable t) { return false; }
@@ -32,9 +36,30 @@ public final class ShizukuShell {
 
     public static boolean ready() { return binderAlive() && permitted(); }
 
+    private static volatile long verifiedAt;
+    private static volatile boolean verifiedOk;
+
+    /** 真实探活：实际执行一条空命令，5 秒缓存。checkSelfPermission 误报时它仍能发现拒绝。 */
+    public static boolean verified() {
+        if (System.currentTimeMillis() - verifiedAt < 5000) return verifiedOk;
+        Result r = execRaw("true");
+        verifiedOk = r.code == 0;
+        verifiedAt = System.currentTimeMillis();
+        return verifiedOk;
+    }
+
     public static Result exec(String cmd) {
         Result r = new Result();
-        if (!ready()) { r.code = -1; r.out = "Shizuku 未授权"; return r; }
+        if (!binderAlive()) { r.code = -1; r.out = "Shizuku 未运行"; return r; }
+        r = execRaw(cmd);
+        if (r.code == -2 && (r.out.contains("Permission Denial") || r.out.contains("SecurityException"))) {
+            r.out = DENIED_HINT;
+        }
+        return r;
+    }
+
+    private static Result execRaw(String cmd) {
+        Result r = new Result();
         IRemoteProcess p = null;
         try {
             IBinder binder = new ShizukuBinderWrapper(Shizuku.getBinder());
