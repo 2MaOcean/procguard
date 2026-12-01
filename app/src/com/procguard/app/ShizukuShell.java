@@ -16,7 +16,7 @@ import rikka.shizuku.ShizukuBinderWrapper;
 public final class ShizukuShell {
 
     private static final String DENIED_HINT =
-            "未获得授权：在 Shizuku/Sui 管理器中允许本应用（Sui：手动把 com.procguard.app 加入允许列表）";
+            "未获得授权：在 shevery 中先移除再重新添加 com.procguard.app（必要时重启服务），然后回到本应用点「刷新」";
 
     /** 执行结果：code 0 成功；-1 未就绪；-2 异常；其他为 sh 退出码。 */
     public static class Result {

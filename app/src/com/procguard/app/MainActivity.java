@@ -336,13 +336,13 @@ public final class MainActivity extends Activity implements
             failStreak++;
             final int n = failStreak;
             Ui.ui(() -> {
-                statusBar.setText("● 命令被拒绝：请在 Shizuku/Sui 管理器中允许本应用（Sui：手动添加包名 com.procguard.app）");
+                statusBar.setText("● 命令被拒绝：在 shevery 中移除再重新添加 com.procguard.app（或重启服务）后点「刷新」");
                 statusBar.setTextColor(Ui.WARN);
-                if (n == 2) Toast.makeText(this, "请在 Shizuku/Sui 管理器中允许「进程管家」（Sui 需手动添加包名）", Toast.LENGTH_LONG).show();
+                if (n == 2) Toast.makeText(this, "请在 shevery 中移除并重新添加 com.procguard.app，或重启服务", Toast.LENGTH_LONG).show();
                 if (n >= 3) {
                     paused = true;
                     handler.removeCallbacks(scanLoop);
-                    LogBus.log("连续扫描失败，已暂停轮询；在 Shizuku/Sui 中允许后点「刷新」恢复", LogBus.T_WARN);
+                    LogBus.log("连续扫描失败，已暂停轮询；shevery 重新授权后点「刷新」恢复", LogBus.T_WARN);
                 }
             });
             return;
