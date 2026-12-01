@@ -51,6 +51,25 @@ public final class ShizukuShell {
     /** 最近一次探活结果（读缓存，UI 线程安全）。 */
     public static boolean lastVerifiedOk() { return verifiedOk; }
 
+    /** 最近一次 root 探测结果（读缓存，UI 线程安全）。 */
+    public static boolean lastRootOk() { return rootOk; }
+
+    private static Thread drain(final InputStream in, final ByteArrayOutputStream bos) {
+        Thread t = new Thread(() -> {
+            try (InputStream in2 = in) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in2.read(buf)) > 0) {
+                    synchronized (bos) {
+                        if (bos.size() <= 3_000_000) bos.write(buf, 0, n);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        });
+        t.start();
+        return t;
+    }
+
     private static final Object LOCK = new Object();
 
     private static volatile long rootAt;
