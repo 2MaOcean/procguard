@@ -51,15 +51,17 @@ public final class ShizukuShell {
     /** 最近一次探活结果（读缓存，UI 线程安全）。 */
     public static boolean lastVerifiedOk() { return verifiedOk; }
 
+    private static final Object LOCK = new Object();
+
     public static Result exec(String cmd) {
         Result r = new Result();
         if (!binderAlive()) { r.code = -1; r.out = "Shizuku 未运行"; return r; }
         r = execRaw(cmd);
-        // shevery 等兼容层存在间歇性拒绝（配置重扫窗口），自动重试穿越
+        // shevery 等兼容层存在间歇性拒绝（attach 窗口/配置重扫），指数退避重试穿越
         int attempt = 0;
-        while (r.code == -2 && r.out.contains("Permission Denial") && attempt < 2) {
+        while (r.code == -2 && r.out.contains("Permission Denial") && attempt < 3) {
             attempt++;
-            try { Thread.sleep(400); } catch (InterruptedException e) { break; }
+            try { Thread.sleep(400L * attempt); } catch (InterruptedException e) { break; }
             r = execRaw(cmd);
         }
         if (r.code == -2 && (r.out.contains("Permission Denial") || r.out.contains("SecurityException"))) {
@@ -69,6 +71,13 @@ public final class ShizukuShell {
     }
 
     private static Result execRaw(String cmd) {
+        // 全局串行：并发 newProcess 在部分兼容层会触发竞态导致间歇拒绝
+        synchronized (LOCK) {
+            return execLocked(cmd);
+        }
+    }
+
+    private static Result execLocked(String cmd) {
         Result r = new Result();
         IRemoteProcess p = null;
         try {
